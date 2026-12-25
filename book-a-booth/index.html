@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khayalie perfume event: book your booth</title>
+<meta name="description" content="Walk through the Khayalie perfume event hall in 3D, see your booth with your shop name, and send a booking request on WhatsApp.">
+<meta property="og:title" content="Khayalie perfume event: book your booth">
+<meta property="og:description" content="See the hall in 3D, choose your booth and book on WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--panel:#24120ff0;--ink:#fff4e6;--soft:#e2c9b4;--hot:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#2a1613;color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+header{position:fixed;left:0;top:0;width:100%;padding:14px 16px 34px;pointer-events:none;text-shadow:0 1px 6px #24120f;background:linear-gradient(#24120fe0,#24120f8c 60%,#24120f00)}
+h1{font-size:clamp(20px,4.4vw,30px);line-height:1.1;margin:0 0 4px;font-weight:700}
+header p{margin:0;font-size:14px;color:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;background:linear-gradient(#24120f00,#24120fd9 40%);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 15px;border-radius:8px;border:1px solid #ffffff2e;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--hot)}
+button[aria-pressed=true]{background:var(--hot);color:#24120f;border-color:var(--hot);font-weight:650}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#card{position:fixed;right:16px;top:14px;width:min(290px,calc(100% - 32px));background:var(--panel);border-radius:10px;padding:14px 16px;display:none}
+#card h2{margin:0 0 4px;font-size:19px}#card p{margin:0;font-size:15px;color:var(--soft)}
+#card button{margin-top:10px}
+#stick{position:fixed;left:22px;bottom:186px;width:112px;height:112px;border-radius:50%;background:#24120f8c;border:2px solid #ffffff59;display:none;touch-action:none}
+#stick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:var(--hot)}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:188px;font-size:14px;background:var(--panel);padding:7px 13px;border-radius:8px;display:none;pointer-events:none;text-align:center}
+[hidden]{display:none!important}
+.hot{background:var(--hot)!important;color:#24120f!important;border-color:var(--hot);font-weight:650}
+#v-book,#v-mine{flex:0 0 auto}
+#mine{position:fixed;right:16px;top:50%;transform:translateY(-50%);width:300px;background:var(--panel);border-radius:12px;padding:16px;display:none}
+#mine h2{margin:0;font-size:20px}#mine p{margin:10px 0 0;font-size:13px;color:var(--soft)}#mine .row button{flex:1;padding:0 8px}#mine .row button{font-size:14px}#m-col{display:block;margin:10px 0 4px;font-size:14px}
+#m-logo{padding:8px;font-size:14px}#shades{display:flex;gap:6px}.shade{flex:1;min-height:44px;padding:0;border:2px solid #ffffff40}.shade[aria-pressed=true]{border-color:#fff;outline:2px solid var(--hot)}
+body.mine #mine{display:block}body.mine nav,body.mine #card,body.mine header{display:none!important}
+dialog{width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:12px;padding:18px;background:#24120f;color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:22px}dialog p{margin:12px 0 0;font-size:14px;color:var(--soft)}
+label{display:block;margin:10px 0 4px;font-size:14px}
+input,select{width:100%;min-height:44px;font:inherit;font-size:16px;padding:0 12px;border-radius:8px;border:1px solid #ffffff59;background:#fffaf1;color:#24120f}
+input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tick{display:flex;gap:10px;align-items:center;margin-top:14px}.tick input{flex:none;width:24px;min-height:24px;height:24px;accent-color:var(--hot)}#price{margin:0;color:var(--ink);font-size:16px}#sent{color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:14px}#send{flex:1;display:grid;place-items:center;min-height:44px;border-radius:8px;text-decoration:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#2a1613;font-size:18px}
+body.film header,body.film nav,body.film #card,body.film #hint,body.film #stick{display:none!important}
+@media(max-width:700px){nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 10px 14px}nav{grid-template-columns:repeat(10,minmax(0,1fr))}nav button{grid-column:span 2}#v-book,#v-mine{grid-column:span 5;max-width:none}#mine{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;border-radius:12px 12px 0 0;padding:12px 14px}#mine label,#m-col{margin:6px 0 2px}#card{top:auto;bottom:178px;right:12px}nav button{padding:0;font-size:13px}#stick{bottom:184px}#hint{top:104px;bottom:auto;width:max-content}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D model of the event hall with 50 perfume booths"></canvas>
+<header><h1>Khayalie perfume event</h1><p>Tap a booth to see it with your shop name and book it. Purple booths are bigger and on the main walkway. Prices are in AED for all 10 days, before VAT. Layout and shop designs are samples.</p></header>
+<section id="card" aria-live="polite"><h2></h2><p></p><button id="see" class="hot">See my booth</button> <button id="pick">Book this booth</button> <button id="shut">Close</button></section>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="hint"></div>
+<nav aria-label="Views">
+<button id="v-book" class="hot">Book a booth</button><button id="v-mine">See my booth</button><button id="v-top">Above</button><button id="v-door">Entrance</button><button id="v-aisle">Aisle</button><button id="v-booth">Booth</button><button id="v-sizes">Sizes</button><button id="v-stage">Stage</button><button id="v-walk">Walk</button><button id="v-tour">Tour</button><button id="t-people" aria-pressed="true">People</button><button id="t-num" aria-pressed="true">Numbers</button>
+</nav>
+<section id="mine" aria-labelledby="m-title">
+<h2 id="m-title">Your booth</h2>
+<label for="m-name">Shop name</label><input id="m-name" maxlength="40" autocomplete="organization">
+<span id="m-col">Colour</span><div id="shades" role="group" aria-labelledby="m-col"></div>
+<label for="m-logo">Logo picture (optional)</label><input id="m-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+<p id="m-err" role="alert" hidden>That picture couldn’t be opened. Try a PNG or JPG.</p>
+<div class="row"><button id="m-book" class="hot">Book this booth</button><button id="m-back">Back</button></div>
+<p>A preview only. Your logo stays on this device.</p>
+</section>
+<dialog id="book" aria-labelledby="b-title">
+<form id="form" novalidate>
+<h2 id="b-title">Book a booth</h2>
+<p id="price"></p>
+<label for="b-lic">Trade licence number</label><input id="b-lic" required maxlength="40" autocomplete="off">
+<div class="two"><div><label for="b-place">Licence issued in</label><select id="b-place" required><option value="">Choose</option><option>Sharjah</option><option>Dubai</option><option>Ajman</option><option>Abu Dhabi</option><option>Ras Al Khaimah</option><option>Umm Al Quwain</option><option>Fujairah</option></select></div>
+<div><label for="b-exp">Licence expiry date</label><input id="b-exp" type="date" required></div></div>
+<label for="b-booth">Booth</label><select id="b-booth"></select>
+<label for="b-shop">Shop name, as on the licence</label><input id="b-shop" required maxlength="80" autocomplete="organization">
+<label for="b-name">Your name</label><input id="b-name" required maxlength="80" autocomplete="name">
+<label for="b-phone">Phone</label><input id="b-phone" type="tel" required maxlength="25" autocomplete="tel">
+<label for="b-sell">What you sell</label><input id="b-sell" required maxlength="120">
+<label for="b-web">Instagram or website (optional)</label><input id="b-web" maxlength="120">
+<label class="tick" for="b-copy"><input id="b-copy" type="checkbox" required><span>I have a photo or PDF of my trade licence and will attach it in WhatsApp</span></label>
+<p>This opens WhatsApp with your request written for you. Press send, then attach your trade licence in the same chat. The booth is yours once GetGo Advertising confirms it, along with the dates and payment.</p>
+<p id="sent" role="status" hidden>In WhatsApp, press send, then attach your trade licence. Requests without a licence copy can’t be confirmed.</p>
+<p id="soon" hidden>Online booking opens soon.</p>
+<div class="row"><a id="send" class="hot" target="_blank" rel="noopener" href="#">Continue on WhatsApp</a><button type="button" id="b-close">Close</button></div>
+</form>
+</dialog>
+<div id="load">Building the hall</div>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="booking.js"></script>
+<script src="hall.js"></script>
+
+</body>
+</html>
