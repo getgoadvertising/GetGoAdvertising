@@ -193,7 +193,7 @@ const adArt = (a, b, title, line, small, logo) => paint(768, 768, (g, w, h) => {
 const ads = [
   adArt('#5a1230', '#d9763a', 'Khayalie', 'Perfume Event', 'Powered by GetGo Advertising'),
   ...[0, 5, 2].map((n, i) => adArt(...looks[i + 1], names[n], ['New oud blends', 'Find your scent', 'Gift boxes today'][i], 'Sample ad')),
-  adArt('#0b1b36', '#f26a1b', 'Your ad here', `10 seconds, AED ${window.BOOKING.adPrice} for all 3 days`, 'Ask GetGo Advertising')
+  adArt('#0b1b36', '#f26a1b', 'Your ad here', `10 seconds, AED ${window.BOOKING.adPrice} ${window.BOOKING.priceNote}`, 'Ask GetGo Advertising')
 ];
 let adNow = 0, adAt = 0, myAd = null;
 const showAd = i => { const list = myAd ? [myAd, ...ads] : ads; adNow = i % list.length; ledO.material.map = list[adNow]; ledO.material.needsUpdate = true; };
@@ -492,7 +492,7 @@ function tap(e) {
   b = b || h.object.userData;
   choose(b);
   $('card').querySelector('h2').textContent = 'Table ' + b.n + (booked.has(b.n) ? ' is booked' : ' is available');
-  $('card').querySelector('p').textContent = `AED ${priceOf()} ${window.BOOKING.priceNote}. You get one table, about 1.8 × 0.75 m, in a 2 × 1.5 m space by the ${b.area}. You bring everything else.`;
+  $('card').querySelector('p').textContent = `AED ${priceOf()} ${window.BOOKING.priceNote}. You get one table (size to be confirmed) in a 2 × 1.5 m space by the ${b.area}. You bring everything else.`;
   $('pick').hidden = $('see').hidden = booked.has(b.n);
   $('card').style.display = 'block';
 }
@@ -521,6 +521,8 @@ $('m-logo').addEventListener('change', () => {
 $('m-back').onclick = () => go('top'); $('m-book').onclick = () => openBooking();
 
 $('ad-price').textContent = window.BOOKING.adPrice;
+$('intro-price').textContent = window.BOOKING.price; $('intro-note').textContent = $('ad-note').textContent = window.BOOKING.priceNote;
+$('intro-notice').textContent = window.BOOKING.notice || ''; $('intro-soon').hidden = !!window.BOOKING.whatsapp;
 // booking: the form writes a WhatsApp message, and the shop sends it from its own phone
 const form = $('form'), dlg = $('book');
 for (const b of booths) if (!booked.has(b.n)) $('b-booth').add(new Option(`Table ${b.n}, ${b.area}, AED ${priceOf()}`, b.n));
@@ -532,14 +534,14 @@ function ready() {
     `Table: ${v('b-booth')}`, `Table price shown: AED ${priceOf()} ${window.BOOKING.priceNote}`,
     $('b-ad').checked && `LED screen ad: yes, one 10-second ad, AED ${window.BOOKING.adPrice} ${window.BOOKING.priceNote}`,
     `Shop: ${v('b-shop')}`, `Name: ${v('b-name')}`, `Phone: ${v('b-phone')}`, `We sell: ${v('b-sell')}`, mine.userData.kept && `Table design idea: ${design.shade}, name "${design.name.trim() || v('b-shop')}"${design.logo ? ', I will send my logo' : ''}`,
-    v('b-web') && `Instagram or website: ${v('b-web')}`, '', 'I am sending a copy of my trade licence in this chat.'].filter(x => x !== false && x !== undefined && x !== null).filter((x, i, a) => x || i === 1 || i === a.length - 2).join('\n');
+    v('b-web') && `Instagram or website: ${v('b-web')}`, '', 'I am sending copies of my trade licence and perfume certificates in this chat.'].filter(x => x !== false && x !== undefined && x !== null).filter((x, i, a) => x || i === 1 || i === a.length - 2).join('\n');
   const num = x => Number(String(x).replace(/\D/g, '')), ad = $('b-ad').checked;
   $('price').textContent = `Table ${v('b-booth')}${ad ? ' and a screen ad' : ''}: AED ${(num(priceOf()) + (ad ? num(window.BOOKING.adPrice) : 0)).toLocaleString('en-US')} ${window.BOOKING.priceNote}.`;
   $('send').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : '#';
-  $('send').hidden = !wa; $('soon').hidden = !!wa;
+  $('send').hidden = $('fields').hidden = !wa; $('soon').hidden = !!wa;
 }
 form.addEventListener('input', () => { $('sent').hidden = true; ready(); });
-form.addEventListener('submit', e => { e.preventDefault(); $('send').click(); });
+form.addEventListener('submit', e => { e.preventDefault(); if (!$('send').hidden) $('send').click(); });
 $('b-booth').addEventListener('change', () => { choose(booths[$('b-booth').value - 1]); if (mine.userData.kept) { $('m-title').textContent = `Your table ${chosen.n}, AED ${priceOf()}`; dress(); if (mode === 'mine') go('mine'); } });
 $('send').addEventListener('click', e => { ready(); if (!form.reportValidity()) { e.preventDefault(); return; } $('sent').hidden = false; });
 $('v-book').onclick = openBooking; $('pick').onclick = openBooking; $('b-close').onclick = () => dlg.close();
