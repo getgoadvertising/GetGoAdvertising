@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Khayalie perfume event: book your booth</title>
-<meta name="description" content="Walk through the Khayalie perfume event hall in 3D, see your booth with your shop name, and send a booking request on WhatsApp.">
-<meta property="og:title" content="Khayalie perfume event: book your booth">
-<meta property="og:description" content="See the hall in 3D, choose your booth and book on WhatsApp.">
+<title>Khayalie perfume event: book your table</title>
+<meta name="description" content="Walk through the Khayalie perfume event hall in 3D, see your table with your shop name, and send a booking request on WhatsApp.">
+<meta property="og:title" content="Khayalie perfume event: book your table">
+<meta property="og:description" content="See the hall in 3D, choose your table and book on WhatsApp.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--panel:#24120ff0;--ink:#fff4e6;--soft:#e2c9b4;--hot:#e9a23b}
@@ -48,38 +48,39 @@ body.film header,body.film nav,body.film #card,body.film #hint,body.film #stick{
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="3D model of the event hall with 50 perfume booths"></canvas>
-<header><h1>Khayalie perfume event</h1><p>Tap a booth to see it with your shop name and book it. Purple booths are bigger and on the main walkway. Prices are in AED for all 10 days, before VAT. Layout and shop designs are samples.</p></header>
-<section id="card" aria-live="polite"><h2></h2><p></p><button id="see" class="hot">See my booth</button> <button id="pick">Book this booth</button> <button id="shut">Close</button></section>
+<canvas id="c" tabindex="0" aria-label="3D model of the event hall with 50 perfume tables and an LED screen"></canvas>
+<header><h1>Khayalie perfume event</h1><p>Tap a table to see it with your shop name and book it. Every table is AED 1,500 for all 3 days, before VAT. You get one table and bring everything else. Layout, displays and ads are samples.</p></header>
+<section id="card" aria-live="polite"><h2></h2><p></p><button id="see" class="hot">See my table</button> <button id="pick">Book this table</button> <button id="shut">Close</button></section>
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="hint"></div>
 <nav aria-label="Views">
-<button id="v-book" class="hot">Book a booth</button><button id="v-mine">See my booth</button><button id="v-top">Above</button><button id="v-door">Entrance</button><button id="v-aisle">Aisle</button><button id="v-booth">Booth</button><button id="v-sizes">Sizes</button><button id="v-stage">Stage</button><button id="v-walk">Walk</button><button id="v-tour">Tour</button><button id="t-people" aria-pressed="true">People</button><button id="t-num" aria-pressed="true">Numbers</button>
+<button id="v-book" class="hot">Book a table</button><button id="v-mine">See my table</button><button id="v-top">Above</button><button id="v-door">Entrance</button><button id="v-aisle">Aisle</button><button id="v-booth">Table</button><button id="v-sizes">Sizes</button><button id="v-stage">Screen</button><button id="v-walk">Walk</button><button id="v-tour">Tour</button><button id="t-people" aria-pressed="true">People</button><button id="t-num" aria-pressed="true">Numbers</button>
 </nav>
 <section id="mine" aria-labelledby="m-title">
-<h2 id="m-title">Your booth</h2>
+<h2 id="m-title">Your table</h2>
 <label for="m-name">Shop name</label><input id="m-name" maxlength="40" autocomplete="organization">
 <span id="m-col">Colour</span><div id="shades" role="group" aria-labelledby="m-col"></div>
 <label for="m-logo">Logo picture (optional)</label><input id="m-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
 <p id="m-err" role="alert" hidden>That picture couldn’t be opened. Try a PNG or JPG.</p>
-<div class="row"><button id="m-book" class="hot">Book this booth</button><button id="m-back">Back</button></div>
-<p>A preview only. Your logo stays on this device.</p>
+<div class="row"><button id="m-book" class="hot">Book this table</button><button id="m-back">Back</button></div>
+<p>A preview only. The printed cloth and display are not included. Your logo stays on this device.</p>
 </section>
 <dialog id="book" aria-labelledby="b-title">
 <form id="form" novalidate>
-<h2 id="b-title">Book a booth</h2>
+<h2 id="b-title">Book a table</h2>
 <p id="price"></p>
 <label for="b-lic">Trade licence number</label><input id="b-lic" required maxlength="40" autocomplete="off">
 <div class="two"><div><label for="b-place">Licence issued in</label><select id="b-place" required><option value="">Choose</option><option>Sharjah</option><option>Dubai</option><option>Ajman</option><option>Abu Dhabi</option><option>Ras Al Khaimah</option><option>Umm Al Quwain</option><option>Fujairah</option></select></div>
 <div><label for="b-exp">Licence expiry date</label><input id="b-exp" type="date" required></div></div>
-<label for="b-booth">Booth</label><select id="b-booth"></select>
+<label for="b-booth">Table</label><select id="b-booth"></select>
 <label for="b-shop">Shop name, as on the licence</label><input id="b-shop" required maxlength="80" autocomplete="organization">
 <label for="b-name">Your name</label><input id="b-name" required maxlength="80" autocomplete="name">
 <label for="b-phone">Phone</label><input id="b-phone" type="tel" required maxlength="25" autocomplete="tel">
 <label for="b-sell">What you sell</label><input id="b-sell" required maxlength="120">
 <label for="b-web">Instagram or website (optional)</label><input id="b-web" maxlength="120">
+<label class="tick" for="b-ad"><input id="b-ad" type="checkbox"><span>Add a 10-second ad on the LED screen for AED <b id="ad-price">300</b></span></label>
 <label class="tick" for="b-copy"><input id="b-copy" type="checkbox" required><span>I have a photo or PDF of my trade licence and will attach it in WhatsApp</span></label>
-<p>This opens WhatsApp with your request written for you. Press send, then attach your trade licence in the same chat. The booth is yours once GetGo Advertising confirms it, along with the dates and payment.</p>
+<p>This opens WhatsApp with your request written for you. Press send, then attach your trade licence in the same chat. The table is yours once GetGo Advertising confirms it, along with the dates and payment.</p>
 <p id="sent" role="status" hidden>In WhatsApp, press send, then attach your trade licence. Requests without a licence copy can’t be confirmed.</p>
 <p id="soon" hidden>Online booking opens soon.</p>
 <div class="row"><a id="send" class="hot" target="_blank" rel="noopener" href="#">Continue on WhatsApp</a><button type="button" id="b-close">Close</button></div>

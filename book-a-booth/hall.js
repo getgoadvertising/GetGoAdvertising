@@ -1,9 +1,10 @@
 {
 // All sizes in metres. x runs along the hall towards the stage, z across it.
 const L = 26.46, W = 16.57, H = 4.4, HX = L / 2, HZ = W / 2;
-const BW = 2, BD = 1.5;               // one booth
-const TL = 1.2, TX = -0.35;           // table length, and its middle: pushed to one side so the seller can get in
-const SHELVES = [1.05, 1.4], SHELF = 0.15; // shelf heights and depth
+const BW = 2, BD = 1.5;               // the space for one seller
+const TL = 1.8, TD = 0.75, TH = 0.74; // one folding table: length, depth, height
+const TZ = -0.06 - TD / 2;            // middle of the table, just inside the front line
+const ADS = 10;                       // seconds each ad stays on the LED screen
 const $ = id => document.getElementById(id);
 const film = location.hash === '#film';
 if (film) document.body.classList.add('film');
@@ -145,6 +146,7 @@ for (const [x, s] of [[-10.6, 1], [5.3, 1], [-9.2, -1]]) {
 
 // ---- stage, just beyond the measured floor
 const SX = HX, SD = 4.2;
+let ledO;
 {
   box(SD, 1, W - 5, whiteM, SX + SD / 2, 0.5, 0);
   box(SD, 0.03, W - 5, mat('#5d3b22', 0.5), SX + SD / 2, 1.015, 0);
@@ -154,56 +156,47 @@ const SX = HX, SD = 4.2;
   plane(W, H, whiteM, SX + SD, H / 2, 0, -Math.PI / 2);
   plane(SD, H, wallM, SX + SD / 2, H / 2, -HZ, 0); plane(SD, H, wallM, SX + SD / 2, H / 2, HZ, Math.PI);
   const base = new THREE.Mesh(new THREE.PlaneGeometry(SD, W), mat('#8f5a31')); base.rotation.x = -Math.PI / 2; base.position.set(SX + SD / 2, -0.01, 0); scene.add(base);
-  const led = paint(2048, 1024, (g, w, h) => {
-    const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#5a1230'); b.addColorStop(0.55, '#a83246'); b.addColorStop(1, '#e58a3a');
-    g.fillStyle = b; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, r = 60 + rnd() * 260, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,214,150,.20)'); q.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-    bottleArt(g, 330, 560, 2.5, '#ffe9cf'); bottleArt(g, w - 330, 560, 2.5, '#ffe9cf');
-    g.fillStyle = '#fff6ea'; g.textAlign = 'center';
-    g.font = '700 220px Georgia, serif'; g.fillText('Khayalie', w / 2, 470);
-    g.font = '400 92px Georgia, serif'; g.fillText('Perfume Event', w / 2, 610);
-    g.font = '400 50px Arial'; g.fillText('Powered by GetGo Advertising', w / 2, 745);
-  });
-  box(0.12, 2.75, 5.7, black, SX + 3.4, 2.5, 0);
-  plane(5.5, 2.6, new THREE.MeshBasicMaterial({ map: led, toneMapped: false }), SX + 3.32, 2.5, 0, -Math.PI / 2);
-  const val = paint(1024, 96, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#1d9a51' : '#27b862'; g.beginPath(); g.ellipse(i * 64 + 32, 30, 36, 60, 0, 0, 7); g.fill(); } g.fillStyle = '#1a8746'; g.fillRect(0, 0, w, 26); });
-  plane(9, 0.5, new THREE.MeshStandardMaterial({ map: val, transparent: true, roughness: 0.7 }), SX + 0.1, H - 0.72, 0, -Math.PI / 2, inside);
+  // the 3 x 3 m LED screen
+  box(0.14, 3.1, 3.1, black, SX + 0.5, 2.55, 0);
+  scene.add(ledO = plane(3, 3, new THREE.MeshBasicMaterial({ toneMapped: false }), SX + 0.42, 2.55, 0, -Math.PI / 2));
   box(0.12, 0.5, W, trim, SX + 0.2, H - 0.25, 0, inside, false);
-  for (const s of [-1, 1]) { box(0.45, 0.75, 0.45, black, SX - 0.35, 0.375, s * 5.1); box(0.36, 0.62, 0.36, black, SX - 0.35, 1.9, s * 5.1); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 8), metal); p.position.set(SX - 0.35, 1.2, s * 5.1); scene.add(p); }
-  // oud demonstration table on the stage
-  box(0.7, 0.75, 1.8, mat('#8c2a48', 0.9), SX + 1.5, 1.4, 4); box(0.75, 0.03, 1.86, whiteM, SX + 1.5, 1.79, 4);
 }
 function bottleArt(g, x, y, k, c) {
   g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = c; g.lineWidth = 3; g.lineJoin = 'round';
   g.strokeRect(-46, -40, 92, 120); g.strokeRect(-16, -62, 32, 22); g.strokeRect(-24, -98, 48, 36); g.globalAlpha *= 0.35; g.fillStyle = c; g.fillRect(-40, 8, 80, 66); g.restore();
 }
 
-// ---- booth positions: two wall rows and two back-to-back islands
-// Premium booths are 50 cm wider. Booths 5 and 45 stand next to doors, so they are 50 cm deeper instead.
-const booths = [], prem = new Set(window.BOOKING.premiumBooths), deeper = new Set([5, 45]);
+// ---- table positions: two wall rows and two back-to-back islands, every space the same size
+const booths = [];
 const row = (from, count, front, ry, area) => {
-  let x = from;
-  for (let i = 0; i < count; i++) {
-    const n = booths.length + 1, big = prem.has(n), w = BW + (big && !deeper.has(n) ? 0.5 : 0), d = BD + (big && deeper.has(n) ? 0.5 : 0);
-    booths.push({ x: x + w / 2, z: front + Math.cos(ry) * (d - BD), ry, area, n, w, d, tl: w - 0.8 }); x += w;
-  }
+  for (let i = 0; i < count; i++) booths.push({ x: from + BW * (i + 0.5), z: front, ry, area, n: booths.length + 1, w: BW, d: BD, tl: TL });
 };
 row(-13.2, 5, -(HZ - BD), 0, 'left wall'); row(3.2, 4, -(HZ - BD), 0, 'left wall');
-for (const [z, ry, area] of [[-4.26, Math.PI, 'left island'], [-1.26, 0, 'left island'], [1.26, Math.PI, 'right island'], [4.26, 0, 'right island']]) { row(-9.8, 4, z, ry, area); row(1.3, 4, z, ry, area); }
+for (const [z, ry, area] of [[-4.26, Math.PI, 'left island'], [-1.26, 0, 'left island'], [1.26, Math.PI, 'right island'], [4.26, 0, 'right island']]) { row(-9.3, 4, z, ry, area); row(1.3, 4, z, ry, area); }
 row(-11.2, 4, HZ - BD, Math.PI, 'right wall'); row(1.2, 5, HZ - BD, Math.PI, 'right wall');
 
 const looks = [['#5a1230', '#c25068'], ['#17443f', '#4f9a86'], ['#3b1d14', '#b87536'], ['#2b2350', '#8067b0'], ['#ece2d2', '#cbb092']];
-const backs = looks.map(([a, b], i) => new THREE.MeshStandardMaterial({ roughness: 0.75, map: paint(512, 600, (g, w, h) => {
-  const q = g.createLinearGradient(0, 0, w * 0.4, h); q.addColorStop(0, b); q.addColorStop(1, a); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  for (const x of [w * 0.27, w * 0.73]) { const s = g.createRadialGradient(x, 70, 0, x, 120, 330); s.addColorStop(0, 'rgba(255,240,205,.62)'); s.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h); }
-  g.globalAlpha = 0.85; bottleArt(g, w / 2, 112, 0.85, i === 4 ? '#6b4526' : '#ffe9cf');
-}) }));
 const names = ['Oud House', 'Attar Corner', 'Musk & Rose', 'Amber Lane', 'Bakhoor Room', 'Sandal Studio', 'Jasmine Bar', 'Saffron Scents', 'Royal Oud', 'Desert Rose'];
 const cloths = ['#3a0d20', '#0f322e', '#2a130c', '#1d183a', '#f3ece0'].map(c => mat(c, 0.95));
 const gold = mat('#d9a54c', 0.28, 0.9), panelM = mat('#f6f2ea', 0.6), skin = ['#c68e6a', '#a56d49', '#dcae8b', '#8a5636'];
 
-const signT = names.map((n, i) => paint(512, 96, (g, w, h) => { g.fillStyle = '#fffaf1'; g.fillRect(0, 0, w, h); g.fillStyle = looks[i % 4][0]; g.font = '700 54px Georgia, serif'; g.textAlign = 'center'; g.fillText(n, w / 2, 66); }));
-const signM = signT.map(t => new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color(0.35, 0.33, 0.3), roughness: 0.6 }));
+
+// ---- sample ads on the LED screen, one every ten seconds like the real plan
+const adArt = (a, b, title, line, small, logo) => paint(768, 768, (g, w, h) => {
+  const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  const gl = g.createRadialGradient(w / 2, 250, 0, w / 2, 250, 420); gl.addColorStop(0, 'rgba(255,226,170,.35)'); gl.addColorStop(1, 'rgba(255,226,170,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+  if (logo) { const k = Math.min(420 / logo.width, 260 / logo.height); g.drawImage(logo, (w - logo.width * k) / 2, 250 - logo.height * k / 2, logo.width * k, logo.height * k); }
+  else bottleArt(g, w / 2, 260, 1.7, '#ffe9cf');
+  g.fillStyle = '#fff6ea'; g.textAlign = 'center'; fit(g, title, w - 90, 100); g.fillText(title, w / 2, 525);
+  g.font = '400 44px Arial'; g.fillText(line, w / 2, 605, w - 80); g.font = '400 32px Arial'; g.fillText(small, w / 2, 695, w - 80);
+});
+const ads = [
+  adArt('#5a1230', '#d9763a', 'Khayalie', 'Perfume Event', 'Powered by GetGo Advertising'),
+  ...[0, 5, 2].map((n, i) => adArt(...looks[i + 1], names[n], ['New oud blends', 'Find your scent', 'Gift boxes today'][i], 'Sample ad')),
+  adArt('#0b1b36', '#f26a1b', 'Your ad here', `10 seconds, AED ${window.BOOKING.adPrice} for all 3 days`, 'Ask GetGo Advertising')
+];
+let adNow = 0, adAt = 0, myAd = null;
+const showAd = i => { const list = myAd ? [myAd, ...ads] : ads; adNow = i % list.length; ledO.material.map = list[adNow]; ledO.material.needsUpdate = true; };
 
 // everything that repeats is drawn as instances, to keep phones smooth
 const batches = new Map(), tmp = new THREE.Object3D();
@@ -212,11 +205,9 @@ function put(key, geo, m, matrix, color) {
   batches.get(key).list.push([matrix, color]);
 }
 const G = {
-  shelf: new THREE.BoxGeometry(BW - 0.3, 0.024, SHELF),
-  back: new THREE.BoxGeometry(BW - 0.03, 2.3, 0.05), sign: new THREE.BoxGeometry(BW - 0.1, 0.34, 0.09),
-  cloth: new THREE.BoxGeometry(TL, 0.75, 0.6), top: new THREE.BoxGeometry(TL + 0.04, 0.025, 0.64), step: new THREE.BoxGeometry(TL - 0.1, 0.13, 0.2), side: new THREE.BoxGeometry(0.04, 2.3, BD - 0.02),
+  cloth: new THREE.BoxGeometry(TL, TH - 0.025, TD), top: new THREE.BoxGeometry(TL + 0.02, 0.025, TD + 0.02), step: new THREE.BoxGeometry(TL - 0.2, 0.13, 0.22), plate: new THREE.BoxGeometry(0.42, 0.13, 0.03),
   b0: new THREE.BoxGeometry(0.075, 0.11, 0.04), b1: new THREE.CylinderGeometry(0.036, 0.042, 0.13, 14), b2: new THREE.SphereGeometry(0.052, 14, 10),
-  cap: new THREE.CylinderGeometry(0.018, 0.018, 0.042, 10), gift: new THREE.BoxGeometry(0.13, 0.17, 0.09), arm: new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), lamp: new THREE.CylinderGeometry(0.035, 0.055, 0.12, 12), bulb: new THREE.CircleGeometry(0.045, 12)
+  cap: new THREE.CylinderGeometry(0.018, 0.018, 0.042, 10), gift: new THREE.BoxGeometry(0.13, 0.17, 0.09)
 };
 const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.25, envMapIntensity: 1.5 });
 const giftM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
@@ -225,37 +216,21 @@ const place = (b, x, y, z, rx = 0, ry = 0, sx = 1, sz = 1) => {
   const c = Math.cos(b.ry), s = Math.sin(b.ry);
   tmp.position.set(b.x + x * c + z * s, y, b.z - x * s + z * c); tmp.rotation.set(rx, b.ry + ry, 0, 'YXZ'); tmp.scale.set(sx, 1, sz); tmp.updateMatrix(); return tmp.matrix.clone();
 };
+const plates = names.map((n, i) => { const t = paint(420, 130, (g, w, h) => { g.fillStyle = '#fffaf1'; g.fillRect(0, 0, w, h); g.fillStyle = looks[i % 4][0]; g.textAlign = 'center'; fit(g, n, w - 40, 60); g.fillText(n, w / 2, 84); }); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); });
 for (const b of booths) {
-  const k = (b.n * 7 + Math.floor(b.n / 3)) % 5, nm = (b.n * 3 + Math.floor(b.n / 10)) % names.length; b.look = k; b.name = names[nm];
-  put('back' + k, G.back, backs[k], place(b, 0, 1.15, -b.d + 0.03, 0, 0, b.w / BW));
-  put('sign' + nm, G.sign, signM[nm], place(b, 0, 2.45, -b.d + 0.06, 0, 0, b.w / BW));
-  put('cloth' + k, G.cloth, cloths[k], place(b, TX, 0.375, -0.36, 0, 0, b.tl / TL));
-  // white partitions: one between neighbours, and one at each end of a row
-  const wx = Math.cos(b.ry) * b.w / 2, mid = -b.d / 2;
-  put('side', G.side, panelM, place(b, -wx, 1.15, mid, 0, 0, 1, b.d / BD));
-  if (!booths.some(o => o.area === b.area && o.ry === b.ry && Math.abs(o.x - o.w / 2 - b.x - b.w / 2) < 0.01)) put('side', G.side, panelM, place(b, wx, 1.15, mid, 0, 0, 1, b.d / BD));
-  put('top', G.top, panelM, place(b, TX, 0.762, -0.36, 0, 0, b.tl / TL));
-  put('step', G.step, panelM, place(b, TX, 0.84, -0.54, 0, 0, b.tl / TL));
-  for (const sx of [-0.5, 0.5]) {
-    put('arm', G.arm, metal, place(b, sx, 2.66, -b.d + 0.24, Math.PI / 2)); put('lamp', G.lamp, black, place(b, sx, 2.62, -b.d + 0.44, 0.35)); put('bulb', G.bulb, glow('#fff0cf', 3), place(b, sx, 2.556, -b.d + 0.46, Math.PI / 2));
-  }
-  for (const [row, y, z, n] of [[0, 0.775, -0.2, b.w > BW ? 10 : 7], [1, 0.905, -0.54, b.w > BW ? 10 : 7]]) for (let i = 0; i < n; i++) {
+  const k = (b.n * 7 + Math.floor(b.n / 3)) % 5, nm = (b.n * 3 + Math.floor(b.n / 10)) % names.length;
+  put('cloth' + k, G.cloth, cloths[k], place(b, 0, (TH - 0.025) / 2, TZ));
+  put('top', G.top, panelM, place(b, 0, TH - 0.0125, TZ));
+  // sample stock on a small riser, with a name card in front
+  put('step', G.step, panelM, place(b, 0, TH + 0.065, TZ - 0.2));
+  put('plate' + nm, G.plate, plates[nm], place(b, 0, TH + 0.065, TZ + 0.3, -0.15));
+  for (const [y, z] of [[TH, TZ + 0.08], [TH + 0.13, TZ - 0.2]]) for (let i = 0; i < 10; i++) {
     if (rnd() < 0.1) continue;
-    const x = TX - b.tl / 2 + 0.11 + i * 0.16 + rnd() * 0.02, t = Math.floor(rnd() * 3), hh = [0.055, 0.065, 0.048][t];
+    const x = -0.72 + i * 0.16 + rnd() * 0.02, t = Math.floor(rnd() * 3), hh = [0.055, 0.065, 0.048][t];
     put('b' + t, G['b' + t], glass, place(b, x, y + hh, z, 0, rnd() * 0.5), col(pick(juice)));
     put('cap', G.cap, gold, place(b, x, y + hh * 2 + 0.018, z));
   }
-  // two shelves on the back wall, below the logo
-  for (const y of SHELVES) {
-    put('shelf', G.shelf, panelM, place(b, 0, y, -b.d + 0.055 + SHELF / 2, 0, 0, b.w / BW));
-    const n = Math.floor((b.w - 0.42) / 0.17);
-    for (let i = 0; i <= n; i++) {
-      const x = (i - n / 2) * 0.17, t = Math.floor(rnd() * 3), hh = [0.055, 0.065, 0.048][t], z = -b.d + 0.055 + SHELF / 2;
-      put('b' + t, G['b' + t], glass, place(b, x, y + 0.012 + hh, z, 0, rnd() * 0.5), col(pick(juice)));
-      put('cap', G.cap, gold, place(b, x, y + 0.03 + hh * 2, z));
-    }
-  }
-  for (const x of [TX - b.tl / 2 + 0.08, TX + b.tl / 2 - 0.08]) if (rnd() < 0.8) put('gift', G.gift, giftM, place(b, x, 0.86, -0.36, 0, 0.3), col(looks[(k + 1) % 5][1]));
+  for (const x of [-0.72, 0.72]) if (rnd() < 0.7) put('gift', G.gift, giftM, place(b, x, TH + 0.085, TZ + 0.24, 0, 0.3), col(looks[(k + 1) % 5][1]));
 }
 
 // ---- people: simple figures in everyday Gulf and casual dress
@@ -290,7 +265,7 @@ function person(x, z, ry, kind, reach) {
 }
 for (const b of booths) {
   const c = Math.cos(b.ry), s = Math.sin(b.ry), at = (x, z) => [b.x + x * c + z * s, b.z - x * s + z * c];
-  let p = at(rnd() * 0.7 - 0.35, -0.98); person(p[0], p[1], b.ry, pick([0, 1, 2, 2]), rnd() < 0.5);
+  let p = at(rnd() * 0.7 - 0.35, -1.12); person(p[0], p[1], b.ry, pick([0, 1, 2, 2]), rnd() < 0.5);
   if (rnd() < 0.62) { p = at(rnd() * 1.1 - 0.75, 0.42 + rnd() * 0.12); person(p[0], p[1], b.ry + Math.PI + rnd() * 0.5 - 0.25, pick([0, 1, 1, 2]), rnd() < 0.6); }
 }
 for (const [x, z, r, k] of [[0.75, -3.4, 0.4, 0], [0.95, -2.7, 2.8, 1], [-0.85, -2.2, 0.1, 1], [-0.85, 2.6, 3, 0], [0.8, 3.2, 3.3, 2], [12.3, -2.6, 1.5, 1], [12.35, -2, 1.6, 0], [12.2, 2.3, 1.5, 2], [12.3, 2.95, 1.4, 1], [-12.4, -1.1, 1.6, 0], [-12.3, -1.9, 1.2, 1], [-12.4, 1.7, 1.8, 2]]) person(x, z, r, k, false);
@@ -311,9 +286,8 @@ flush(pb, people);
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide });
   for (const x of [2.95]) { const o = plane(0.85, 1.95, m, x, 1.0, -HZ + 0.9, 0); o.castShadow = true; box(0.9, 0.06, 0.25, metal, x, 0.03, -HZ + 0.9); }
 }
-// booth tags with number and price: green is free, purple is a free premium booth, grey is booked, orange is the one chosen
-const booked = new Set(window.BOOKING.booked), premium = new Set(window.BOOKING.premiumBooths);
-const priceOf = b => premium.has(b.n) ? window.BOOKING.premiumPrice : window.BOOKING.price;
+// table tags with number and price: green is free, grey is booked, orange is the one chosen
+const booked = new Set(window.BOOKING.booked), priceOf = () => window.BOOKING.price;
 const nums = new THREE.Group(); nums.visible = !film; scene.add(nums);
 const wide = portrait();   // on a phone the number sits beside the price, so rows do not cover each other
 const badge = (b, back, ink) => {
@@ -329,14 +303,14 @@ const badge = (b, back, ink) => {
   });
 };
 for (const b of booths) {
-  b.mark = booked.has(b.n) ? badge(b, '#6d6661', '#ffffff') : badge(b, premium.has(b.n) ? '#6a2c91' : '#137a45', '#ffffff');
+  b.mark = booked.has(b.n) ? badge(b, '#6d6661', '#ffffff') : badge(b, '#137a45', '#ffffff');
   b.markOn = badge(b, '#e9a23b', '#24120f');
   const s = b.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: b.mark, toneMapped: false }));
-  s.position.set(b.x, 3.2, b.z - Math.cos(b.ry) * ((wide ? 0.05 : 0.75) + b.d - BD));
+  s.position.set(b.x, 2.5, b.z - Math.cos(b.ry) * ((wide ? 0.05 : 0.75) + b.d - BD));
   nums.add(s);
 }
 // full size from above, smaller when standing among the booths
-const sizeTags = above => { for (const b of booths) { const k = above ? 1 : 0.45; b.sprite.scale.set((wide ? 2.75 : 1.85) * k, (wide ? 1.03 : 1.1) * k, 1); b.sprite.position.y = above ? 3.2 : 3; } };
+const sizeTags = above => { for (const b of booths) { const k = above ? 1 : 0.45; b.sprite.scale.set((wide ? 2.75 : 1.85) * k, (wide ? 1.03 : 1.1) * k, 1); b.sprite.position.y = above ? 2.5 : 2.25; } };
 let chosen = null;
 function choose(b) {
   if (chosen) chosen.sprite.material.map = chosen.mark;
@@ -382,46 +356,43 @@ const SB = booths.find(b => b.area === 'left island' && b.ry === 0);
     const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, toneMapped: false, depthTest: false })); l.renderOrder = 11;
     const k = portrait() ? 0.2 : 0.15; l.scale.set(k * ratio, k, 1); l.position.set(...at); sizes.add(l);
   };
-  const h = BW / 2;
-  dim([-h, 0.02, 0.3], [h, 0.02, 0.3], 2, 'Booth width 2 m', 'booth', [0, 0.02, 0.5]);
-  dim([-h - 0.3, 0.02, -BD], [-h - 0.3, 0.02, 0], 0, 'Booth depth 1.5 m', 'booth', [-h - 0.45, 0.02, -0.95]);
-  dim([-h - 0.1, 0, -BD + 0.03], [-h - 0.1, 2.3, -BD + 0.03], 0, 'Back wall 2.3 m high', 'booth', [-h + 0.35, 1.95, -BD + 0.03]);
-  dim([TX - TL / 2, 0.5, 0], [TX + TL / 2, 0.5, 0], 1, 'Table length 1.2 m', 'table', [TX, 0.3, 0]);
-  dim([0.32, 0.78, -0.66], [0.32, 0.78, -0.06], 1, 'Table depth 0.6 m', 'table', [0.72, 0.98, -0.5]);
-  dim([-h, 2.42, -BD + 0.02], [-h, 2.42, 0], 1, 'Partition 1.5 m deep', 'booth', [-h - 0.1, 2.6, -0.35]);
-  dim([-h + 0.15, 1.52, -BD + 0.22], [h - 0.15, 1.52, -BD + 0.22], 1, 'Shelves 1.7 m × 15 cm', 'table', [0.15, 1.68, -BD + 0.22]);
-  dim([0.32, 0, 0], [0.32, 0.775, 0], 0, 'Table height 0.78 m', 'table', [0.82, 0.55, 0]);
+  const h = BW / 2, t = TL / 2, f = TZ + TD / 2, k = TZ - TD / 2;
+  dim([-h, 0.02, 0.3], [h, 0.02, 0.3], 2, 'Your space 2 m wide', 'booth', [0, 0.02, 0.5]);
+  dim([-h - 0.15, 0.02, -BD], [-h - 0.15, 0.02, 0], 0, 'Your space 1.5 m deep', 'booth', [-h - 0.25, 0.02, -1.1]);
+  dim([-t, 0.42, f + 0.02], [t, 0.42, f + 0.02], 1, 'Table 1.8 m long', 'table', [0, 0.25, f + 0.02]);
+  dim([t, TH + 0.02, k], [t, TH + 0.02, f], 1, 'Table 0.75 m deep', 'table', [t + 0.1, TH + 0.25, k]);
+  dim([t + 0.05, 0, f], [t + 0.05, TH, f], 0, 'Table 0.74 m high', 'table', portrait() ? [t - 0.2, 0.58, f] : [t + 0.45, 0.5, f]);
 }
 
-// the customer's own booth: their name, colour and logo drawn over the sample design
+// the customer's own table: their name, colour and logo on the table cloth, and as an ad on the screen
 const mine = new THREE.Group(); mine.visible = false; scene.add(mine);
 const shades = { Maroon: ['#5a1230', '#b04560'], Green: ['#12403a', '#4a9382'], Brown: ['#3b1d14', '#b87536'], Purple: ['#2b2350', '#7d63ad'], Blue: ['#10294f', '#4a7ab8'], Black: ['#0d0d10', '#4b4a50'], Cream: ['#dccbb0', '#f6eee0'] };
 const design = { name: '', shade: 'Maroon', logo: null };
 {
   const own = (geo, x, y, z) => { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.7 })); o.position.set(x, y, z); o.receiveShadow = true; mine.add(o); return o; };
-  mine.userData.wall = own(new THREE.PlaneGeometry(BW - 0.05, 2.28), 0, 1.15, -BD + 0.065);
-  mine.userData.sign = own(new THREE.BoxGeometry(BW - 0.08, 0.36, 0.11), 0, 2.45, -BD + 0.06);
-  mine.userData.cloth = own(new THREE.BoxGeometry(TL + 0.012, 0.745, 0.612), TX, 0.374, -0.36);
+  mine.userData.cloth = own(new THREE.BoxGeometry(TL + 0.014, TH - 0.03, TD + 0.014), 0, (TH - 0.03) / 2, TZ);
+  mine.userData.front = own(new THREE.PlaneGeometry(TL, TH - 0.05), 0, (TH - 0.03) / 2, TZ + TD / 2 + 0.012);
+  mine.userData.plate = own(new THREE.BoxGeometry(0.44, 0.15, 0.04), 0, TH + 0.07, TZ + 0.3); mine.userData.plate.rotation.x = -0.15;
 }
-const fit = (g, text, max, size) => { do g.font = `700 ${size}px Georgia, serif`; while (g.measureText(text).width > max && (size -= 4) > 16); return size; };
+function fit(g, text, max, size) { do g.font = `700 ${size}px Georgia, serif`; while (g.measureText(text).width > max && (size -= 4) > 16); return size; };
 function dress() {
-  const [deep, light] = shades[design.shade], pale = design.shade === 'Cream', ink = pale ? '#4a2f18' : '#fff4e2', name = design.name.trim() || 'Your shop name', { wall, sign, cloth } = mine.userData;
-  for (const o of [wall, sign]) if (o.material.map) o.material.map.dispose();
-  wall.material.map = paint(chosen ? 512 * chosen.w : 1024, 1200, (g, w, h) => {
-    const q = g.createLinearGradient(0, 0, w * 0.4, h); q.addColorStop(0, light); q.addColorStop(1, deep); g.fillStyle = q; g.fillRect(0, 0, w, h);
-    g.textAlign = 'center';
-    if (design.logo) { const k = Math.min(680 / design.logo.width, 220 / design.logo.height), a = design.logo.width * k, b = design.logo.height * k; g.drawImage(design.logo, (w - a) / 2, 140 - b / 2, a, b); }
-    else bottleArt(g, w / 2, 145, 1.15, ink);
-    g.fillStyle = ink; fit(g, name, w - 140, 96); g.fillText(name, w / 2, 352);
+  const [deep, light] = shades[design.shade], pale = design.shade === 'Cream', ink = pale ? '#4a2f18' : '#fff4e2', name = design.name.trim() || 'Your shop name', { cloth, front, plate } = mine.userData;
+  for (const o of [front, plate]) if (o.material.map) o.material.map.dispose();
+  front.material.map = paint(1440, 552, (g, w, h) => {
+    const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, light); q.addColorStop(1, deep); g.fillStyle = q; g.fillRect(0, 0, w, h); g.textAlign = 'center';
+    if (design.logo) { const k = Math.min(760 / design.logo.width, 250 / design.logo.height), a = design.logo.width * k, b = design.logo.height * k; g.drawImage(design.logo, (w - a) / 2, 170 - b / 2, a, b); }
+    else bottleArt(g, w / 2, 190, 1.2, ink);
+    g.fillStyle = ink; fit(g, name, w - 160, 140); g.fillText(name, w / 2, 450);
   });
-  sign.material.map = paint(chosen ? 512 * chosen.w : 1024, 192, (g, w, h) => { g.fillStyle = '#fffaf1'; g.fillRect(0, 0, w, h); g.fillStyle = pale ? '#4a2f18' : deep; g.textAlign = 'center'; const z = fit(g, name, w - 80, 112); g.fillText(name, w / 2, h / 2 + z * 0.33); });
-  sign.material.emissive.setRGB(0.3, 0.29, 0.27); sign.material.emissiveMap = sign.material.map;
+  plate.material.map = paint(440, 150, (g, w, h) => { g.fillStyle = '#fffaf1'; g.fillRect(0, 0, w, h); g.fillStyle = pale ? '#4a2f18' : deep; g.textAlign = 'center'; const z = fit(g, name, w - 40, 66); g.fillText(name, w / 2, h / 2 + z * 0.33); });
   cloth.material.color.copy(col(deep));
-  for (const o of [wall, sign]) o.material.needsUpdate = true;
-  if (chosen) {
-    const k = chosen.w / BW; wall.scale.x = sign.scale.x = k; cloth.scale.x = chosen.tl / TL; wall.position.z = -chosen.d + 0.065; sign.position.z = -chosen.d + 0.06;
-    mine.position.set(chosen.x, 0, chosen.z); mine.rotation.y = chosen.ry; }
+  for (const o of [front, plate]) o.material.needsUpdate = true;
+  if (myAd) myAd.dispose();
+  myAd = design.name.trim() || design.logo ? adArt(deep, pale ? '#8a6a45' : light, name, 'Visit our table', chosen ? `Table ${chosen.n}` : '', design.logo) : null;
+  adAt = 0; showAd(0);
+  if (chosen) { mine.position.set(chosen.x, 0, chosen.z); mine.rotation.y = chosen.ry; }
 }
+showAd(0);
 
 // ---- cameras
 const orbit = new THREE.OrbitControls(camera, canvas);
@@ -448,14 +419,14 @@ const views = {
   top: () => portrait() ? [V(-38, 40, 0.01), V(-1.8, 0, 0)] : [V(-10, 21.5, 23.5), V(1, 0, 0.2)],
   door: () => [V(1.75, 1.7, -7.7), V(-0.3, 1.45, -2)],
   aisle: () => [V(-10.4, 1.75, 0), V(0, 1.4, 0)],
-  booth: () => [V(5.0, 1.62, 1.0), V(4.4, 1.35, -1.9)],
+  booth: () => [V(5.2, 1.62, 0.9), V(4.6, 0.85, -1.9)],
   sizes: () => portrait() ? [V(SB.x - 1.6, 2.2, SB.z + 3.8), V(SB.x - 0.3, 1.0, SB.z - 0.4)] : [V(SB.x - 1.5, 2.1, SB.z + 3.5), V(SB.x + 0.2, 1.05, SB.z - 0.4)],
-  mine: () => { const b = chosen || booths[0], c = Math.cos(b.ry), low = portrait() ? 0.1 : 1.2; return [V(b.x + (portrait() ? 0.2 : 0.7) * c, 1.65, b.z + ((portrait() ? 2.6 : 2.3) + (b.w - BW) * 0.6) * c), V(b.x + (portrait() ? 0 : 0.55) * c, low, b.z - 0.8 * c)]; },
-  stage: () => [V(6.8, 1.75, 0), V(14, 1.95, 0)]
+  mine: () => { const b = chosen || booths[0], c = Math.cos(b.ry), up = portrait(); return [V(b.x + (up ? 0.1 : 0.7) * c, 1.5, b.z + (up ? 2.3 : 1.75) * c), V(b.x + (up ? 0 : 0.5) * c, up ? 0.05 : 0.65, b.z - 0.4 * c)]; },
+  stage: () => [V(portrait() ? 6.6 : 8.2, 1.7, 0), V(14, 2.45, 0)]
 };
 const hint = t => { $('hint').textContent = t; $('hint').style.display = t ? 'block' : 'none'; };
 function go(name, cut) {
-  mode = name; document.body.classList.toggle('mine', name === 'mine'); mine.visible = name === 'mine' || mine.userData.kept;
+  mode = name; document.body.classList.toggle('mine', name === 'mine'); mine.visible = name === 'mine' || !!mine.userData.kept;
   sizes.visible = name === 'sizes'; showPeople();
   for (const b of document.querySelectorAll('nav [id^=v-]')) b.setAttribute('aria-pressed', b.id === 'v-' + name);
   const free = name === 'walk'; $('stick').style.display = free ? 'block' : 'none';
@@ -505,7 +476,7 @@ function walk(dt) {
 }
 // tap a booth to see what it is
 const ray = new THREE.Raycaster(), hits = new THREE.Group();
-for (const b of booths) { const h = new THREE.Mesh(new THREE.BoxGeometry(b.w, 2.6, b.d)); h.position.set(b.x, 1.3, b.z - Math.cos(b.ry) * b.d / 2); h.userData = b; h.updateMatrixWorld(); hits.add(h); }
+for (const b of booths) { const h = new THREE.Mesh(new THREE.BoxGeometry(b.w, 1.6, b.d)); h.position.set(b.x, 0.8, b.z - Math.cos(b.ry) * b.d / 2); h.userData = b; h.updateMatrixWorld(); hits.add(h); }
 hits.updateMatrixWorld(true);
 function tap(e) {
   if (mode === 'mine') return;
@@ -520,8 +491,8 @@ function tap(e) {
   const h = b ? null : ray.intersectObjects(hits.children)[0]; if (!b && !h) { closeCard(); return; }
   b = b || h.object.userData;
   choose(b);
-  $('card').querySelector('h2').textContent = 'Booth ' + b.n + (booked.has(b.n) ? ' is booked' : ' is available');
-  $('card').querySelector('p').textContent = `${premium.has(b.n) ? 'Premium booth on the central walkway. ' : ''}AED ${priceOf(b)} ${window.BOOKING.priceNote}. Booth ${b.w} m wide × ${b.d} m deep, ${b.area}. Table ${+b.tl.toFixed(1)} m long × 0.6 m deep × 0.78 m high. Two back shelves, ${b.w - 0.3} m long × 15 cm deep. Partitions and back wall 2.3 m high.`;
+  $('card').querySelector('h2').textContent = 'Table ' + b.n + (booked.has(b.n) ? ' is booked' : ' is available');
+  $('card').querySelector('p').textContent = `AED ${priceOf()} ${window.BOOKING.priceNote}. You get one table, about 1.8 × 0.75 m, in a 2 × 1.5 m space by the ${b.area}. You bring everything else.`;
   $('pick').hidden = $('see').hidden = booked.has(b.n);
   $('card').style.display = 'block';
 }
@@ -536,7 +507,7 @@ for (const [n, c] of Object.entries(shades)) {
 }
 const showMine = () => {
   if (!chosen || booked.has(chosen.n)) { const free = booths.find(b => !booked.has(b.n)); if (!free) return; choose(free); }
-  closeCard(); mine.userData.kept = true; $('m-title').textContent = `Your booth ${chosen.n}, AED ${priceOf(chosen)}`; dress(); go('mine');
+  closeCard(); mine.userData.kept = true; $('m-title').textContent = `Your table ${chosen.n}, AED ${priceOf()}`; dress(); go('mine');
 };
 $('see').onclick = showMine; $('v-mine').onclick = showMine;
 $('m-name').addEventListener('input', () => { design.name = $('m-name').value; $('b-shop').value = design.name; dress(); });
@@ -549,24 +520,27 @@ $('m-logo').addEventListener('change', () => {
 });
 $('m-back').onclick = () => go('top'); $('m-book').onclick = () => openBooking();
 
+$('ad-price').textContent = window.BOOKING.adPrice;
 // booking: the form writes a WhatsApp message, and the shop sends it from its own phone
 const form = $('form'), dlg = $('book');
-for (const b of booths) if (!booked.has(b.n)) $('b-booth').add(new Option(`Booth ${b.n}, ${premium.has(b.n) ? 'premium' : 'standard'}, ${b.w} × ${b.d} m, AED ${priceOf(b)}`, b.n));
+for (const b of booths) if (!booked.has(b.n)) $('b-booth').add(new Option(`Table ${b.n}, ${b.area}, AED ${priceOf()}`, b.n));
 const openBooking = () => { closeCard(); if (chosen && !booked.has(chosen.n)) $('b-booth').value = chosen.n; ready(); dlg.showModal(); };
 function ready() {
   const v = id => $(id).value.trim(), wa = String(window.BOOKING.whatsapp).replace(/\D/g, '');
-  const text = ['Hello GetGo Advertising, I want to book a booth at the Khayalie perfume event.', '',
+  const text = ['Hello GetGo Advertising, I want to book a table at the Khayalie perfume event.', '',
     `Trade licence number: ${v('b-lic')}`, `Licence issued in: ${v('b-place')}`, `Licence expiry: ${v('b-exp')}`,
-    `Booth: ${v('b-booth')} (${booths[v('b-booth') - 1].w} × ${booths[v('b-booth') - 1].d} m)`, `Price shown: AED ${priceOf(booths[v('b-booth') - 1])} ${window.BOOKING.priceNote}`,
-    `Shop: ${v('b-shop')}`, `Name: ${v('b-name')}`, `Phone: ${v('b-phone')}`, `We sell: ${v('b-sell')}`, mine.userData.kept && `Booth design: ${design.shade}, sign "${design.name.trim() || v('b-shop')}"${design.logo ? ', I will send my logo' : ''}`,
+    `Table: ${v('b-booth')}`, `Table price shown: AED ${priceOf()} ${window.BOOKING.priceNote}`,
+    $('b-ad').checked && `LED screen ad: yes, one 10-second ad, AED ${window.BOOKING.adPrice} ${window.BOOKING.priceNote}`,
+    `Shop: ${v('b-shop')}`, `Name: ${v('b-name')}`, `Phone: ${v('b-phone')}`, `We sell: ${v('b-sell')}`, mine.userData.kept && `Table design idea: ${design.shade}, name "${design.name.trim() || v('b-shop')}"${design.logo ? ', I will send my logo' : ''}`,
     v('b-web') && `Instagram or website: ${v('b-web')}`, '', 'I am sending a copy of my trade licence in this chat.'].filter(x => x !== false && x !== undefined && x !== null).filter((x, i, a) => x || i === 1 || i === a.length - 2).join('\n');
-  $('price').textContent = `Booth ${v('b-booth')}, ${booths[v('b-booth') - 1].w} × ${booths[v('b-booth') - 1].d} m: AED ${priceOf(booths[v('b-booth') - 1])} ${window.BOOKING.priceNote}.`;
+  const num = x => Number(String(x).replace(/\D/g, '')), ad = $('b-ad').checked;
+  $('price').textContent = `Table ${v('b-booth')}${ad ? ' and a screen ad' : ''}: AED ${(num(priceOf()) + (ad ? num(window.BOOKING.adPrice) : 0)).toLocaleString('en-US')} ${window.BOOKING.priceNote}.`;
   $('send').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : '#';
   $('send').hidden = !wa; $('soon').hidden = !!wa;
 }
 form.addEventListener('input', () => { $('sent').hidden = true; ready(); });
 form.addEventListener('submit', e => { e.preventDefault(); $('send').click(); });
-$('b-booth').addEventListener('change', () => { choose(booths[$('b-booth').value - 1]); if (mine.userData.kept) { $('m-title').textContent = `Your booth ${chosen.n}, AED ${priceOf(chosen)}`; dress(); if (mode === 'mine') go('mine'); } });
+$('b-booth').addEventListener('change', () => { choose(booths[$('b-booth').value - 1]); if (mine.userData.kept) { $('m-title').textContent = `Your table ${chosen.n}, AED ${priceOf()}`; dress(); if (mode === 'mine') go('mine'); } });
 $('send').addEventListener('click', e => { ready(); if (!form.reportValidity()) { e.preventDefault(); return; } $('sent').hidden = false; });
 $('v-book').onclick = openBooking; $('pick').onclick = openBooking; $('b-close').onclick = () => dlg.close();
 
@@ -581,6 +555,7 @@ function frame(t) {
   else if (mode === 'tour') { tour += dt / TOUR; tourAt(tour); if (tour >= 1) go('top'); }
   else if (fly) { fly.k = Math.min(1, fly.k + dt / 1.5); const e = smooth(fly.k); camera.position.lerpVectors(fly.a, fly.b, e); orbit.target.lerpVectors(fly.c, fly.d, e); camera.lookAt(orbit.target); if (fly.k === 1) { fly = null; orbit.update(); } }
   else orbit.update();
+  if ((adAt += dt) >= ADS) { adAt = 0; showAd(adNow + 1); }
   inside.visible = camera.position.y < H;
   renderer.render(scene, camera);
 }
